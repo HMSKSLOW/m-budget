@@ -66,6 +66,8 @@ footer{margin-top:60px;border-top:1px solid var(--ink);padding-top:10px}
 .empty{padding:30px 0;color:var(--sec);text-align:center;font-style:italic}
 @media(max-width:640px){.kpis.k3 .kpi,.kpis.k3 .kpi+.kpi{padding:12px 8px 12px 0;border-top:0!important;border-left:0}.kpis.k3 .kpi+.kpi{border-left:1px dotted var(--dot)!important;padding-left:10px}.kpis.k3 .kpi .v{font-size:17px}.kpis.k3 .kpi:nth-child(3):last-child{grid-column:auto;padding-left:10px!important;border-left:1px dotted var(--dot)!important}.kpis.k3 .lab{font-size:9px;letter-spacing:.8px}.dchart{height:110px}.dayh .dn{font-size:16px}}
 #fab{display:none}.ni{display:none}
+.ksub{display:block;font:12px 'Segoe UI',system-ui;color:var(--sec);margin-top:4px}.st{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--hd);white-space:nowrap}.st.ok{color:var(--ok)}.lnk{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-decoration:underline dotted;cursor:pointer}.ed{border-bottom:1px dotted var(--hd);padding:0 2px}
+@media(max-width:640px){#fix .op .st{display:none}}
 @media(max-width:760px){.cols{grid-template-columns:1fr;gap:0}}
 @media(max-width:640px){
 body{font-size:14px;-webkit-text-size-adjust:100%}
@@ -122,7 +124,7 @@ body.on-tx #fab{display:none}
 
 <section id="tx"><h2>Opérations</h2><p class="intro">Ajoute tes dépenses au fil de la journée. Touche un libellé ou un montant pour le modifier, une barre du graphe pour aller à ce jour.</p>
 <form id="ftx"><label class="lab">Date<input type="date" id="td" required></label><label class="lab">Sens<select id="tt"><option value="dep">Dépense</option><option value="rev">Revenu</option></select></label>
-<label class="lab">Catégorie<select id="tc"></select></label><label class="lab">Nature<select id="tn"><option value="var">Variable</option><option value="fix">Fixe</option></select></label>
+<label class="lab">Catégorie<select id="tc"></select></label><label class="lab">Nature<select id="tn"><option value="var">Variable</option><option value="fix">Fixe</option></select></label><label class="lab">Payée depuis<select id="tk"><option value="ici">Ce compte</option><option value="autre">Autre compte</option></select></label>
 <label class="lab">Libellé<input id="tl"></label><label class="lab">Montant<input type="text" inputmode="decimal" id="ta" placeholder="0"></label><button class="btn" type="button" id="btx">Ajouter</button></form>
 <div class="mnav"><button type="button" id="mPrev" aria-label="Mois précédent">‹</button><span id="mLab"></span><button type="button" id="mNext" aria-label="Mois suivant">›</button></div>
 <div class="kpis k3" id="dk"></div>
@@ -131,9 +133,9 @@ body.on-tx #fab{display:none}
 <div id="days"></div>
 <p class="note" style="border:0;font-size:12px">Prêts, dettes, épargne et virements internes sont affichés en gris et ne comptent pas dans tes dépenses du jour.</p></section>
 
-<section id="fix"><h2>Charges fixes</h2><p class="intro">Ce qui tombe chaque mois : loyer, crédit, abonnements, assurance… Elles sont comptées automatiquement chaque mois.</p>
-<form id="ffx"><label class="lab">Libellé<input id="fl" required></label><label class="lab">Catégorie<select id="fc"></select></label><label class="lab">Montant<input type="text" inputmode="decimal" id="fa" placeholder="0"></label><button class="btn" type="button" id="bfx">Ajouter</button></form>
-<table><thead><tr><th>Libellé</th><th>Catégorie</th><th class="r">Montant mensuel</th><th></th></tr></thead><tbody id="lfx"></tbody></table></section>
+<section id="fix"><h2>Charges fixes</h2><p class="intro">Ce qui revient chaque mois. Chaque charge a un <b>jour de prélèvement</b> et un <b>compte</b> : elle n'est retirée de ton solde actuel qu'une fois son jour passé, et seulement si elle est payée depuis ce compte. Dans tes budgets, elle compte pour le mois entier. Touche le jour ou le compte pour le changer.</p>
+<form id="ffx"><label class="lab">Libellé<input id="fl" required></label><label class="lab">Catégorie<select id="fc"></select></label><label class="lab">Montant<input type="text" inputmode="decimal" id="fa" placeholder="0"></label><label class="lab">Jour du prélèvement<input type="text" inputmode="numeric" id="fd" placeholder="1 à 31"></label><label class="lab">Payée depuis<select id="fk"><option value="ici">Ce compte</option><option value="autre">Autre compte</option></select></label><button class="btn" type="button" id="bfx">Ajouter</button></form>
+<div class="kpis k3" id="fxk"></div><div id="lfx"></div></section>
 
 <section id="cat"><h2>Catégories et budgets</h2><p class="intro">Fixe un plafond mensuel par catégorie, puis ajoute tes dépenses dans « Opérations » en choisissant la catégorie : la barre se remplit toute seule. Touche un plafond pour le modifier.</p>
 <form id="fct"><label class="lab">Nom<input id="cn" required></label><label class="lab">Plafond mensuel<input type="number" id="cb" placeholder="ex. 2000"></label><button class="btn" type="button" id="bct">Ajouter</button></form>
@@ -144,14 +146,14 @@ body.on-tx #fab{display:none}
 <label class="lab">Durée (années)<input type="number" id="py" value="5"></label><label class="lab">Objectif<input type="number" id="po" placeholder="ex. 100000"></label></form>
 <div class="kpis" id="pk"></div><div class="block"><div class="lab">Évolution du capital</div><canvas id="c3" height="150"></canvas></div></section>
 
-<section id="set"><h2>Compte</h2><p class="intro">Ton salaire et ton solde de départ servent de base à tous les calculs. Le solde estimé = solde de départ + (salaire − charges fixes) pour chaque mois depuis ton début + tes opérations. N'ajoute donc pas ton salaire en plus comme opération.</p>
+<section id="set"><h2>Compte</h2><p class="intro">Ton salaire et ton solde de départ servent de base à tous les calculs. Solde actuel = solde de départ + salaires reçus + tes opérations sur ce compte − les charges fixes de ce compte déjà prélevées. Le solde de fin de mois retire aussi celles qui restent à venir. Ce qui est payé depuis un autre compte compte dans tes budgets mais pas dans ce solde. N'ajoute donc pas ton salaire en plus comme opération.</p>
 <form id="fst"><label class="lab">Salaire mensuel<input type="number" id="ss"></label><label class="lab">Solde bancaire initial<input type="number" id="sb"></label><label class="lab">Devise<input id="sd" style="min-width:80px"></label><button class="btn" type="button" id="bst">Enregistrer</button></form>
 <div class="band">→  Compte en ligne</div><div class="note" id="acct">Non connecté : tes données restent sur cet appareil.</div>
 <div style="display:flex;flex-wrap:wrap;gap:12px;margin:14px 0 30px"><button class="btn ghost" id="acctBtn" type="button">Se connecter</button><button class="btn ghost" id="acctLink" type="button" hidden>Relier mon compte Google</button><button class="btn ghost" id="verBtn" type="button">Versions précédentes</button></div>
 <div id="verList" style="margin-bottom:30px"></div>
 <div class="band">→  Sauvegarde</div><div class="note">Tes données restent dans ce navigateur. Exporte-les régulièrement pour garder une copie.</div>
 <div style="display:flex;gap:12px;margin-top:18px"><button class="btn ghost" id="exp">Exporter</button><label class="btn ghost">Importer<input type="file" id="imp" hidden></label></div></section>
-<footer class="lab">Mon Budget · Usage personnel · v22 web</footer>
+<footer class="lab">Mon Budget · Usage personnel · v23 web</footer>
 <button id="fab" type="button" aria-label="Ajouter une dépense">+</button>
 </div>
 <div id="auth" class="auth" hidden><div class="auth-in">
@@ -199,9 +201,18 @@ $('fab').onclick=()=>{document.querySelector('nav [data-s=tx]').click();setTimeo
 $('td').value=(d=>ym(d)+'-'+String(d.getDate()).padStart(2,'0'))(new Date());
 const PAL=['#1C1C1C','#A0782C','#9B2C2C','#2F5D50','#8A8578','#6E6A60','#B5AE9C','#5A4A3A'];
 if(window.Chart){Chart.defaults.font.family='"Segoe UI",system-ui';Chart.defaults.color='#6E6A60';Chart.defaults.borderColor='#E4DECF'}
-function month(m){const t=D.tx.filter(x=>mk(x.d)===m),on=m>=(D.start||now),fx=on?D.fix.reduce((s,x)=>s+ +x.a,0):0;
+const monthsSince=()=>{const r=[];let [y,m]=(D.start||now).split('-').map(Number);const [Y,M]=now.split('-').map(Number);while(y<Y||(y===Y&&m<=M)){r.push(y+'-'+String(m).padStart(2,'0'));m++;if(m>12){m=1;y++}}return r.length?r:[now]};
+const here=x=>x.acc!=='autre';
+const fxOn=(f,m)=>m>=(D.start||now)&&(!f.from||m>=f.from)&&(!f.to||m<=f.to);
+const fxDue=(f,m)=>fxOn(f,m)&&(m<now||(m===now&&new Date().getDate()>=(+f.day||1)));
+function balances(){const ms=monthsSince();let b=+D.bank+ms.length*(+D.sal||0);
+ D.tx.forEach(x=>{if(here(x))b+=x.t=='rev'?+x.a:-x.a});
+ ms.forEach(m=>D.fix.forEach(f=>{if(here(f)&&fxDue(f,m))b-=+f.a}));
+ const up=D.fix.filter(f=>here(f)&&fxOn(f,now)&&!fxDue(f,now)).reduce((s,f)=>s+ +f.a,0);
+ return{now:b,end:b-up,up}}
+function month(m){const t=D.tx.filter(x=>mk(x.d)===m),on=m>=(D.start||now),fx=D.fix.filter(f=>fxOn(f,m)).reduce((s,x)=>s+ +x.a,0);
  return{rev:t.filter(x=>x.t=='rev').reduce((s,x)=>s+ +x.a,0)+(on?+D.sal:0),dep:t.filter(x=>x.t=='dep').reduce((s,x)=>s+ +x.a,0)+fx,t}}
-const spentCat=c=>D.tx.filter(x=>mk(x.d)===now&&x.t=='dep'&&x.c==c).reduce((s,x)=>s+ +x.a,0)+D.fix.filter(x=>x.c==c).reduce((s,x)=>s+ +x.a,0);
+const spentCat=c=>D.tx.filter(x=>mk(x.d)===now&&x.t=='dep'&&x.c==c).reduce((s,x)=>s+ +x.a,0)+D.fix.filter(x=>x.c==c&&fxOn(x,now)).reduce((s,x)=>s+ +x.a,0);
 let ch={};function chart(id,cfg){if(!window.Chart)return;ch[id]&&ch[id].destroy();ch[id]=new Chart($(id),cfg)}
 const nbM=()=>{const[a,b]=(D.start||now).split('-').map(Number),[c,d]=now.split('-').map(Number);return Math.max(1,(c-a)*12+(d-b)+1)};
 const ICO=[[/gasoil|carbur|essence|diesel/,'<path d="M4 20V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15M3 20h12M6 8h6M14 9h2l2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/>'],
@@ -221,12 +232,12 @@ const ICO=[[/gasoil|carbur|essence|diesel/,'<path d="M4 20V5a1 1 0 0 1 1-1h8a1 1
 [/credit|pret|emprunt/,'<rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M3 10h18M7 15h4"/>'],
 [/salaire|revenu|prime/,'<path d="M12 4v12M7 11l5 5 5-5M5 20h14"/>']];
 const ico=n=>{const k=String(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');const m=ICO.find(([r])=>r.test(k));return'<svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+(m?m[1]:'<circle cx="12" cy="12" r="7"/><path d="M9 12h6"/>')+'</svg>'};
-const kp=(l,v,c='')=>`<div class="kpi"><div class="lab">${l}</div><div class="v ${c}">${v}</div></div>`;
+const kp=(l,v,c='',s='')=>`<div class="kpi"><div class="lab">${l}</div><div class="v ${c}">${v}</div>${s?`<small class="ksub">${s}</small>`:''}</div>`;
 function render(){
  $('subt').textContent=`${MOIS} · MONTANTS EN ${D.cur.toUpperCase()}`;
  const opts=D.cats.map(c=>`<option>${esc(c.n)}</option>`).join('');$('tc').innerHTML=opts;$('fc').innerHTML=opts;
- const m=month(now),bal=+D.bank+D.tx.reduce((s,x)=>s+(x.t=='rev'?+x.a:-x.a),0)+nbM()*(+D.sal-D.fix.reduce((s,x)=>s+ +x.a,0)),sv=m.rev-m.dep,rate=m.rev?sv/m.rev*100:0;
- $('kpi').innerHTML=kp('Solde estimé',f(bal),bal<0?'neg':'')+kp('Revenus',f(m.rev))+kp('Dépenses',f(m.dep),'oc')+kp(`Épargne · ${rate.toFixed(0)} %`,f(sv),sv<0?'neg':'pos');
+ const m=month(now),B=balances(),bal=B.now,sv=m.rev-m.dep,rate=m.rev?sv/m.rev*100:0;
+ $('kpi').innerHTML=kp('Solde actuel',f(bal),bal<0?'neg':'',B.up?'fin de mois prévue : '+f(B.end):'toutes les charges du mois sont passées')+kp('Revenus',f(m.rev))+kp('Dépenses',f(m.dep),'oc')+kp(`Épargne · ${rate.toFixed(0)} %`,f(sv),sv<0?'neg':'pos');
  const cs=D.cats.map(c=>[c.n,spentCat(c.n)]).filter(c=>c[1]>0);$('c1').style.display=cs.length?'':'none';$('c1e').style.display=cs.length?'none':'';
  chart('c1',{type:'doughnut',data:{labels:cs.map(c=>c[0]),datasets:[{data:cs.map(c=>c[1]),backgroundColor:PAL,borderColor:'#F7F4EC',borderWidth:3}]},options:{cutout:'70%',plugins:{legend:{position:'bottom',labels:{boxWidth:10}}}}});
  const ms=[...Array(6)].map((_,i)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-5+i);return ym(d)});
@@ -240,7 +251,10 @@ function render(){
  if(!m.rev&&!D.tx.length)tips.push(`Commence par renseigner ton salaire dans l'onglet <b>Compte</b>, puis ajoute tes opérations.`);
  $('tips').innerHTML=tips.map(t=>`<div class="note">${t}</div>`).join('');
  renderTx();
- $('lfx').innerHTML=D.fix.map((x,i)=>`<tr><td class="l">${ico(x.c)}${esc(x.l)}</td><td class="mut">${esc(x.c)}</td><td class="m" contenteditable data-ed="fix,${i},a">${x.a}</td><td><button class="x" data-del="fix,${i}">✕</button></td></tr>`).join('')||'<tr><td colspan="4" class="mut">Aucune charge fixe.</td></tr>';
+ {const dd=new Date().getDate(),L=D.fix.map((x,i)=>[x,i]).sort((a,b)=>(+a[0].day||1)-(+b[0].day||1));
+  const tot=D.fix.filter(x=>fxOn(x,now)).reduce((a,x)=>a+ +x.a,0),done=D.fix.filter(x=>here(x)&&fxDue(x,now)).reduce((a,x)=>a+ +x.a,0),oth=D.fix.filter(x=>!here(x)&&fxOn(x,now)).reduce((a,x)=>a+ +x.a,0);
+  $('fxk').innerHTML=kp('Total par mois',f(tot))+kp('Déjà prélevé',f(done),'',"sur ce compte, ce mois-ci")+kp('À venir',f(B.up),B.up?'oc':'',oth?'+ '+f(oth)+' sur l\'autre compte':'');
+  $('lfx').innerHTML=L.map(([x,i])=>{const due=fxDue(x,now),day=+x.day||1;return `<div class="op"><span class="opi">${ico(x.c)}</span><div class="opm"><span class="opl" contenteditable data-ed="fix,${i},l">${esc(x.l)}</span><span class="opc">${esc(x.c)} · le <span class="ed" contenteditable data-ed="fix,${i},day">${day}</span> · <button type="button" class="lnk" data-acc="${i}">${x.acc==='autre'?'autre compte':'ce compte'}</button></span></div><span class="st ${due&&here(x)?'ok':''}">${!here(x)?'Autre compte':due?'Prélevé':'Le '+day}</span><span class="opa" contenteditable data-ed="fix,${i},a">${fmt(x.a)}</span><button class="x" data-del="fix,${i}" aria-label="Supprimer">✕</button></div>`}).join('')||'<div class="empty">Aucune charge fixe.</div>';}
  $('lct').innerHTML=D.cats.map((c,i)=>{const s=spentCat(c.n),p=c.b?Math.min(100,s/c.b*100):0,cl=c.b&&s>c.b?'neg':c.b&&s>c.b*.8?'oc':'';
   const rest=c.b-s,info=c.b?(rest>=0?`Reste <b>${f(rest)}</b>`:`Dépassé de <b class="neg">${f(-rest)}</b>`):'Aucun plafond : touche le plafond pour en fixer un';
   return`<tr><td class="l">${ico(c.n)}${esc(c.n)}</td><td class="m bud" contenteditable data-ed="cats,${i},b">${c.b}</td><td class="m ${cl}">${f(s)}${c.b?` <span class="mut sur">/ ${f(c.b)}</span>`:''}</td><td>${c.b?`<div class="bar"><i style="width:${p}%;background:${cl=='neg'?'#9B2C2C':cl=='oc'?'#A0782C':'#1C1C1C'}"></i></div>`:''}<div class="rest">${info}</div></td><td><button class="x" data-del="cats,${i}">✕</button></td></tr>`}).join('')||'<tr><td colspan="5" class="mut">Aucune catégorie.</td></tr>';
@@ -277,9 +291,10 @@ function renderTx(){
  $('days').innerHTML=keys.map(k=>{const L=days[k];const dep=L.filter(([x])=>live(x)).reduce((a,[x])=>a+ +x.a,0),rev=L.filter(([x])=>x.t==='rev').reduce((a,[x])=>a+ +x.a,0);
   const dn=new Date(k+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   return `<div class="dayh" id="day-${k}"><span class="dn">${dn}</span><span class="dt ${dBud&&dep>dBud?'neg':''}">${dep?'−'+f(dep):'—'}${rev?`<small class="pos">+${f(rev)}</small>`:''}</span></div>`+
-  L.map(([x,i])=>{const ex=EXCL.includes(x.c);return `<div class="op${ex?' ex':''}"><span class="opi">${ico(x.t=='rev'?'revenu':x.c)}</span><div class="opm"><span class="opl" contenteditable data-ed="tx,${i},l" data-ph="${esc(x.c)}">${esc(x.l)}</span><span class="opc">${esc(x.c)}${x.n=='fix'?' · fixe':''}${ex?' · hors dépenses':''}</span></div><span class="opa ${x.t=='rev'?'pos':ex?'':'neg'}" contenteditable data-ed="tx,${i},a">${x.t=='rev'?'+':'−'}${fmt(x.a)}</span><button class="x" data-del="tx,${i}" aria-label="Supprimer">✕</button></div>`}).join('')}).join('')||`<div class="empty">Aucune opération${TXF?' dans « '+esc(TXF)+' »':''} pour ce mois.</div>`;
+  L.map(([x,i])=>{const ex=EXCL.includes(x.c);return `<div class="op${ex?' ex':''}"><span class="opi">${ico(x.t=='rev'?'revenu':x.c)}</span><div class="opm"><span class="opl" contenteditable data-ed="tx,${i},l" data-ph="${esc(x.c)}">${esc(x.l)}</span><span class="opc">${esc(x.c)}${x.n=='fix'?' · fixe':''}${x.acc==='autre'?' · autre compte':''}${ex?' · hors dépenses':''}</span></div><span class="opa ${x.t=='rev'?'pos':ex?'':'neg'}" contenteditable data-ed="tx,${i},a">${x.t=='rev'?'+':'−'}${fmt(x.a)}</span><button class="x" data-del="tx,${i}" aria-label="Supprimer">✕</button></div>`}).join('')}).join('')||`<div class="empty">Aucune opération${TXF?' dans « '+esc(TXF)+' »':''} pour ce mois.</div>`;
 }
-document.addEventListener('click',e=>{const c=e.target.closest('[data-chip]');if(c){TXF=c.dataset.chip;renderTx();return}
+document.addEventListener('click',e=>{const ac=e.target.closest('[data-acc]');if(ac){const x=D.fix[+ac.dataset.acc];x.acc=x.acc==='autre'?'ici':'autre';save();return}
+ const c=e.target.closest('[data-chip]');if(c){TXF=c.dataset.chip;renderTx();return}
  const b=e.target.closest('[data-day]');if(b){const k=TXM+'-'+String(b.dataset.day).padStart(2,'0'),el=document.getElementById('day-'+k);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});else say('Aucune dépense le '+b.dataset.day+'.')}});
 const num=v=>+String(v).replace(/[^\d.,-]/g,'').replace(',','.')||0;
 function ed(i,k,v){D.tx[i][k]=k=='a'?Math.abs(num(v)):v.trim();save()}
@@ -290,21 +305,21 @@ function proj_(){const pm=+$('pm').value||0,r=(+$('pr').value||0)/1200,y=Math.ma
 ['pm','pr','py','po'].forEach(i=>$(i).oninput=()=>{D.proj={pm:$('pm').value,pr:$('pr').value,py:$('py').value,po:$('po').value};try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}sync();proj_()});$('fpj').onsubmit=e=>e.preventDefault();
 $('mPrev').onclick=()=>{const m=txMonths(),k=m.indexOf(TXM);if(k>0){TXM=m[k-1];TXF='';renderTx()}};$('mNext').onclick=()=>{const m=txMonths(),k=m.indexOf(TXM);if(k<m.length-1){TXM=m[k+1];TXF='';renderTx()}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const[k,i]=b.dataset.del.split(',');D[k].splice(+i,1);save()});
-document.addEventListener('focusout',e=>{const t=e.target.closest&&e.target.closest('[data-ed]');if(!t)return;const[k,i,f]=t.dataset.ed.split(','),v=t.innerText;if(!D[k][+i])return;D[k][+i][f]=f=='l'?v.trim():Math.abs(num(v));save()});
+document.addEventListener('focusout',e=>{const t=e.target.closest&&e.target.closest('[data-ed]');if(!t)return;const[k,i,f]=t.dataset.ed.split(','),v=t.innerText;if(!D[k][+i])return;D[k][+i][f]=f=='l'?v.trim():f==='day'?Math.min(31,Math.max(1,Math.round(num(v))||1)):Math.abs(num(v));save()});
 document.querySelectorAll('form').forEach(F=>F.addEventListener('submit',e=>e.preventDefault()));
 ['ta','fa'].forEach(i=>$(i).addEventListener('input',e=>{const t=e.target,v=t.value.replace(/[^0-9.,]/g,'').replace(/([.,].*)[.,]/g,'$1');if(v!==t.value)t.value=v}));
 ['ta','fa','cb','ss','sb','pm','pr','py','po'].forEach(i=>$(i).addEventListener('keydown',e=>{if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!/[0-9.,]/.test(e.key))e.preventDefault()}));
 document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('[data-ed]');if(!t||t.dataset.ed.endsWith(',l'))return;if(e.key==='Enter'){e.preventDefault();t.blur();return}if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!/[0-9.,]/.test(e.key))e.preventDefault()});
 document.addEventListener('input',e=>{const t=e.target.closest&&e.target.closest('[data-ed]');if(!t||t.dataset.ed.endsWith(',l'))return;const v=t.innerText.replace(/[^0-9.,−]/g,'');if(v!==t.innerText){t.innerText=v;const r=document.createRange();r.selectNodeContents(t);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}});
 const flash=b=>{const t=b.textContent;b.textContent='✓ Ajouté';setTimeout(()=>b.textContent=t,1200)};
-$('btx').onclick=()=>{if(!$('td').value){say('Choisis une date.');return}const a=Math.abs(num($('ta').value));if(!a){say('Indique un montant.');$('ta').focus();return}flash($('btx'));D.tx.push({d:$('td').value,t:$('tt').value,c:$('tc').value,n:$('tn').value,l:$('tl').value,a});say('Opération ajoutée : '+f(a));$('ta').value='';$('tl').value='';save()};
-$('bfx').onclick=()=>{const a=Math.abs(num($('fa').value));if(!$('fl').value.trim()||!a){say('Indique un libellé et un montant.');return}flash($('bfx'));D.fix.push({l:$('fl').value.trim(),c:$('fc').value,a});say('Charge fixe ajoutée.');$('fl').value='';$('fa').value='';save()};
+$('btx').onclick=()=>{if(!$('td').value){say('Choisis une date.');return}const a=Math.abs(num($('ta').value));if(!a){say('Indique un montant.');$('ta').focus();return}flash($('btx'));D.tx.push({d:$('td').value,t:$('tt').value,c:$('tc').value,n:$('tn').value,l:$('tl').value,a,...($('tk').value==='autre'?{acc:'autre'}:{})});say('Opération ajoutée : '+f(a));$('ta').value='';$('tl').value='';save()};
+$('bfx').onclick=()=>{const a=Math.abs(num($('fa').value));if(!$('fl').value.trim()||!a){say('Indique un libellé et un montant.');return}flash($('bfx'));D.fix.push({l:$('fl').value.trim(),c:$('fc').value,a,day:Math.min(31,Math.max(1,Math.round(num($('fd').value))||1)),acc:$('fk').value,from:now});$('fd').value='';say('Charge fixe ajoutée.');$('fl').value='';$('fa').value='';save()};
 $('bct').onclick=()=>{if(!$('cn').value.trim()){$('cn').focus();return}flash($('bct'));D.cats.push({n:$('cn').value.trim(),b:+$('cb').value||0});$('cn').value='';$('cb').value='';save()};
 $('bst').onclick=()=>{const b=$('bst'),t=b.textContent;b.textContent='✓ Enregistré';setTimeout(()=>b.textContent=t,1200);D.sal=+$('ss').value||0;D.bank=+$('sb').value||0;D.cur=$('sd').value||'MAD';save()};
 $('exp').onclick=async()=>{try{localStorage.setItem(K+'_exp',Date.now())}catch(e){}const dl=window.claude?await claude.use('downloads'):null,data=JSON.stringify(D,null,2);if(dl){try{await dl.save({filename:'budget.json',data})}catch(e){}return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='budget.json';a.click()};
 $('imp').onchange=e=>{const r=new FileReader();r.onload=()=>{try{D=JSON.parse(r.result);render.pj=0;save()}catch(x){}};r.readAsText(e.target.files[0])};
 render();
-const VER='v22';
+const VER='v23';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/const VER='(v\d+)'/);if(m&&m[1]!==VER){try{if(sessionStorage.getItem('upd')===m[1])return;sessionStorage.setItem('upd',m[1])}catch(e){}say('Nouvelle version '+m[1]+' : mise à jour…');setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()),1200)}}catch(e){}}
 checkUpd();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 try{const L=+localStorage.getItem(K+'_exp')||0;if((D.tx.length||D.fix.length)&&Date.now()-L>14*864e5)setTimeout(()=>say('Pense à exporter une sauvegarde (onglet Compte).'),1500)}catch(e){}
