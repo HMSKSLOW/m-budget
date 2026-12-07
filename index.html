@@ -61,7 +61,7 @@ footer{margin-top:60px;border-top:1px solid var(--ink);padding-top:10px}
 .dayh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:3px solid var(--ink);padding:12px 0 6px;margin-top:20px;position:sticky;top:0;background:var(--paper);z-index:3}
 .dayh .dn{font:18px Georgia,serif}.dayh .dn::first-letter{text-transform:uppercase}.dayh .dt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.dayh .dt small{font-weight:400;color:var(--sec);margin-left:6px}
 .op{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px dotted var(--dot)}.op:last-child{border-bottom:0}
-.opi .ci{margin:0;width:20px;height:20px}.opm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.opl{font:16px Georgia,serif;overflow-wrap:anywhere}.opc{font-size:12px;color:var(--sec)}
+.opi .ci{margin:0;width:20px;height:20px}.opm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.opl{font:16px Georgia,serif;overflow-wrap:anywhere}.opc{font-size:12px;color:var(--sec);display:flex;flex-wrap:wrap;align-items:center;gap:0 6px}.pk{position:relative;display:inline-flex;align-items:center;gap:3px;cursor:pointer;border-bottom:1px dotted var(--dot);line-height:1.5}.pk:hover,.pk:focus-within{color:var(--ink);border-bottom-color:var(--ink)}.pk svg{width:8px;height:8px;opacity:.6}.pk select,.pk input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none;border:0;padding:0;margin:0;min-height:0}
 .opa{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:70px}.op .x{opacity:.45}.op.ex .opl,.op.ex .opa{color:var(--hd)}
 .empty{padding:30px 0;color:var(--sec);text-align:center;font-style:italic}
 @media(max-width:640px){.kpis.k3 .kpi,.kpis.k3 .kpi+.kpi{padding:12px 8px 12px 0;border-top:0!important;border-left:0}.kpis.k3 .kpi+.kpi{border-left:1px dotted var(--dot)!important;padding-left:10px}.kpis.k3 .kpi .v{font-size:17px}.kpis.k3 .kpi:nth-child(3):last-child{grid-column:auto;padding-left:10px!important;border-left:1px dotted var(--dot)!important}.kpis.k3 .lab{font-size:9px;letter-spacing:.8px}.dchart{height:110px}.dayh .dn{font-size:16px}}
@@ -153,7 +153,7 @@ body.on-tx #fab{display:none}
 <div id="verList" style="margin-bottom:30px"></div>
 <div class="band">→  Sauvegarde</div><div class="note">Tes données restent dans ce navigateur. Exporte-les régulièrement pour garder une copie.</div>
 <div style="display:flex;gap:12px;margin-top:18px"><button class="btn ghost" id="exp">Exporter</button><label class="btn ghost">Importer<input type="file" id="imp" hidden></label></div></section>
-<footer class="lab">Mon Budget · Usage personnel · v24 web<span id="syncDot"></span></footer>
+<footer class="lab">Mon Budget · Usage personnel · v25 web<span id="syncDot"></span></footer>
 <button id="fab" type="button" aria-label="Ajouter une dépense">+</button>
 </div>
 <div id="auth" class="auth" hidden><div class="auth-in">
@@ -263,6 +263,11 @@ function render(){
 const EXCL=['Prêts','Dettes','Virements internes','Épargne'];let TXM=null,TXF='';
 const fmt=n=>(+n||0).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
 function txMonths(){const ks=new Set(D.tx.map(x=>mk(x.d)));ks.add(now);return [...ks].sort()}
+const catOpts=c=>{const L=D.cats.map(x=>x.n);if(c&&!L.includes(c))L.unshift(c);return L.map(n=>`<option${n===c?' selected':''}>${esc(n)}</option>`).join('')};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('input[data-tx]');if(t&&t.showPicker){try{t.showPicker()}catch(x){}}});
+document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-tx]');if(!t)return;const[i,k]=t.dataset.tx.split(','),x=D.tx[+i];if(!x)return;const v=t.value;
+ if(k==='d'){if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){t.value=x.d;return}const m0=mk(x.d);x.d=v;save();if(mk(v)!==m0)say('Opération déplacée en '+new Date(v+'T12:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})+'.');return}
+ if(k==='c'){x.c=v;save()}});
 function renderTx(){
  if(!TXM)TXM=now;const ms=txMonths();if(!ms.includes(TXM))TXM=now;
  const [Y,M]=TXM.split('-').map(Number),dim=new Date(Y,M,0).getDate(),isNow=TXM===now,today=new Date().getDate();
@@ -291,7 +296,7 @@ function renderTx(){
  $('days').innerHTML=keys.map(k=>{const L=days[k];const dep=L.filter(([x])=>live(x)).reduce((a,[x])=>a+ +x.a,0),rev=L.filter(([x])=>x.t==='rev').reduce((a,[x])=>a+ +x.a,0);
   const dn=new Date(k+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   return `<div class="dayh" id="day-${k}"><span class="dn">${dn}</span><span class="dt ${dBud&&dep>dBud?'neg':''}">${dep?'−'+f(dep):'—'}${rev?`<small class="pos">+${f(rev)}</small>`:''}</span></div>`+
-  L.map(([x,i])=>{const ex=EXCL.includes(x.c);return `<div class="op${ex?' ex':''}"><span class="opi">${ico(x.t=='rev'?'revenu':x.c)}</span><div class="opm"><span class="opl" contenteditable data-ed="tx,${i},l" data-ph="${esc(x.c)}">${esc(x.l)}</span><span class="opc">${esc(x.c)}${x.n=='fix'?' · fixe':''}${x.acc==='autre'?' · autre compte':''}${ex?' · hors dépenses':''}</span></div><span class="opa ${x.t=='rev'?'pos':ex?'':'neg'}" contenteditable data-ed="tx,${i},a">${x.t=='rev'?'+':'−'}${fmt(x.a)}</span><button class="x" data-del="tx,${i}" aria-label="Supprimer">✕</button></div>`}).join('')}).join('')||`<div class="empty">Aucune opération${TXF?' dans « '+esc(TXF)+' »':''} pour ce mois.</div>`;
+  L.map(([x,i])=>{const ex=EXCL.includes(x.c);return `<div class="op${ex?' ex':''}"><span class="opi">${ico(x.t=='rev'?'revenu':x.c)}</span><div class="opm"><span class="opl" contenteditable data-ed="tx,${i},l" data-ph="${esc(x.c)}">${esc(x.l)}</span><span class="opc"><label class="pk">${esc(x.c)}<svg viewBox="0 0 8 8"><path d="M1 2.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><select data-tx="${i},c" aria-label="Changer la catégorie">${catOpts(x.c)}</select></label><span>·</span><label class="pk">${new Date(x.d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}<svg viewBox="0 0 8 8"><path d="M1 2.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><input type="date" data-tx="${i},d" value="${x.d}" aria-label="Changer la date"></label>${x.n=='fix'?' · fixe':''}${x.acc==='autre'?' · autre compte':''}${ex?' · hors dépenses':''}</span></div><span class="opa ${x.t=='rev'?'pos':ex?'':'neg'}" contenteditable data-ed="tx,${i},a">${x.t=='rev'?'+':'−'}${fmt(x.a)}</span><button class="x" data-del="tx,${i}" aria-label="Supprimer">✕</button></div>`}).join('')}).join('')||`<div class="empty">Aucune opération${TXF?' dans « '+esc(TXF)+' »':''} pour ce mois.</div>`;
 }
 document.addEventListener('click',e=>{const ac=e.target.closest('[data-acc]');if(ac){const x=D.fix[+ac.dataset.acc];x.acc=x.acc==='autre'?'ici':'autre';save();return}
  const c=e.target.closest('[data-chip]');if(c){TXF=c.dataset.chip;renderTx();return}
@@ -319,7 +324,7 @@ $('bst').onclick=()=>{const b=$('bst'),t=b.textContent;b.textContent='✓ Enregi
 $('exp').onclick=async()=>{try{localStorage.setItem(K+'_exp',Date.now())}catch(e){}const dl=window.claude?await claude.use('downloads'):null,data=JSON.stringify(D,null,2);if(dl){try{await dl.save({filename:'budget.json',data})}catch(e){}return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='budget.json';a.click()};
 $('imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const n=JSON.parse(r.result);if(!n||!Array.isArray(n.tx))throw 0;D=n;['fix','cats'].forEach(k=>{if(!Array.isArray(D[k]))D[k]=[]});render.pj=0;save();if(window.cloudImport)window.cloudImport();else say('Fichier importé.')}catch(x){say('Fichier illisible : choisis un export Mon Budget (.json).',1)}e.target.value=''};r.readAsText(f)};
 render();
-const VER='v24';
+const VER='v25';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/const VER='(v\d+)'/);if(m&&m[1]!==VER){try{if(sessionStorage.getItem('upd')===m[1])return;sessionStorage.setItem('upd',m[1])}catch(e){}say('Nouvelle version '+m[1]+' : mise à jour…');setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()),1200)}}catch(e){}}
 checkUpd();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 try{const L=+localStorage.getItem(K+'_exp')||0;if((D.tx.length||D.fix.length)&&Date.now()-L>14*864e5)setTimeout(()=>say('Pense à exporter une sauvegarde (onglet Compte).'),1500)}catch(e){}
