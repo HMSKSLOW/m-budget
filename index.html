@@ -148,12 +148,12 @@ body.on-tx #fab{display:none}
 
 <section id="set"><h2>Compte</h2><p class="intro">Ton salaire et ton solde de départ servent de base à tous les calculs. Solde actuel = solde de départ + salaires reçus + tes opérations sur ce compte − les charges fixes de ce compte déjà prélevées. Le solde de fin de mois retire aussi celles qui restent à venir. Ce qui est payé depuis un autre compte compte dans tes budgets mais pas dans ce solde. N'ajoute donc pas ton salaire en plus comme opération.</p>
 <form id="fst"><label class="lab">Salaire mensuel<input type="number" id="ss"></label><label class="lab">Solde bancaire initial<input type="number" id="sb"></label><label class="lab">Devise<input id="sd" style="min-width:80px"></label><button class="btn" type="button" id="bst">Enregistrer</button></form>
-<div class="band">→  Compte en ligne</div><div class="note" id="acct">Non connecté : tes données restent sur cet appareil.</div>
-<div style="display:flex;flex-wrap:wrap;gap:12px;margin:14px 0 30px"><button class="btn ghost" id="acctBtn" type="button">Se connecter</button><button class="btn ghost" id="acctLink" type="button" hidden>Relier mon compte Google</button><button class="btn ghost" id="verBtn" type="button">Versions précédentes</button></div>
+<div class="band">→  Compte en ligne</div><div class="note" id="acct">Non connecté : tes données restent sur cet appareil.</div><div class="note" id="syncSt" hidden></div>
+<div style="display:flex;flex-wrap:wrap;gap:12px;margin:14px 0 30px"><button class="btn ghost" id="acctBtn" type="button">Se connecter</button><button class="btn ghost" id="acctLink" type="button" hidden>Relier mon compte Google</button><button class="btn ghost" id="sPush" type="button" hidden>Envoyer cet appareil sur le compte</button><button class="btn ghost" id="sPull" type="button" hidden>Recharger depuis le compte</button><button class="btn ghost" id="verBtn" type="button">Versions précédentes</button></div>
 <div id="verList" style="margin-bottom:30px"></div>
 <div class="band">→  Sauvegarde</div><div class="note">Tes données restent dans ce navigateur. Exporte-les régulièrement pour garder une copie.</div>
 <div style="display:flex;gap:12px;margin-top:18px"><button class="btn ghost" id="exp">Exporter</button><label class="btn ghost">Importer<input type="file" id="imp" hidden></label></div></section>
-<footer class="lab">Mon Budget · Usage personnel · v23 web</footer>
+<footer class="lab">Mon Budget · Usage personnel · v24 web<span id="syncDot"></span></footer>
 <button id="fab" type="button" aria-label="Ajouter une dépense">+</button>
 </div>
 <div id="auth" class="auth" hidden><div class="auth-in">
@@ -317,9 +317,9 @@ $('bfx').onclick=()=>{const a=Math.abs(num($('fa').value));if(!$('fl').value.tri
 $('bct').onclick=()=>{if(!$('cn').value.trim()){$('cn').focus();return}flash($('bct'));D.cats.push({n:$('cn').value.trim(),b:+$('cb').value||0});$('cn').value='';$('cb').value='';save()};
 $('bst').onclick=()=>{const b=$('bst'),t=b.textContent;b.textContent='✓ Enregistré';setTimeout(()=>b.textContent=t,1200);D.sal=+$('ss').value||0;D.bank=+$('sb').value||0;D.cur=$('sd').value||'MAD';save()};
 $('exp').onclick=async()=>{try{localStorage.setItem(K+'_exp',Date.now())}catch(e){}const dl=window.claude?await claude.use('downloads'):null,data=JSON.stringify(D,null,2);if(dl){try{await dl.save({filename:'budget.json',data})}catch(e){}return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='budget.json';a.click()};
-$('imp').onchange=e=>{const r=new FileReader();r.onload=()=>{try{D=JSON.parse(r.result);render.pj=0;save()}catch(x){}};r.readAsText(e.target.files[0])};
+$('imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const n=JSON.parse(r.result);if(!n||!Array.isArray(n.tx))throw 0;D=n;['fix','cats'].forEach(k=>{if(!Array.isArray(D[k]))D[k]=[]});render.pj=0;save();if(window.cloudImport)window.cloudImport();else say('Fichier importé.')}catch(x){say('Fichier illisible : choisis un export Mon Budget (.json).',1)}e.target.value=''};r.readAsText(f)};
 render();
-const VER='v23';
+const VER='v24';
 async function checkUpd(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const m=(await r.text()).match(/const VER='(v\d+)'/);if(m&&m[1]!==VER){try{if(sessionStorage.getItem('upd')===m[1])return;sessionStorage.setItem('upd',m[1])}catch(e){}say('Nouvelle version '+m[1]+' : mise à jour…');setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()),1200)}}catch(e){}}
 checkUpd();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpd()});
 try{const L=+localStorage.getItem(K+'_exp')||0;if((D.tx.length||D.fix.length)&&Date.now()-L>14*864e5)setTimeout(()=>say('Pense à exporter une sauvegarde (onglet Compte).'),1500)}catch(e){}
@@ -331,7 +331,17 @@ import {GoogleAuthProvider,signInWithPopup,linkWithPopup,getAuth,onAuthStateChan
 import {getFirestore,doc,getDoc,setDoc,onSnapshot,runTransaction} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const app=initializeApp({apiKey:"AIzaSyBJajsGgNPpYqR2A1Q1yj688PKS0by4Bnc",authDomain:"mon-budget-55945.firebaseapp.com",projectId:"mon-budget-55945",storageBucket:"mon-budget-55945.firebasestorage.app",messagingSenderId:"477228920528",appId:"1:477228920528:web:672b5b9bbadfa1c84db8d5"});
 const auth=getAuth(app),fdb=getFirestore(app),$$=i=>document.getElementById(i);
-let ref=null,unsub=null,tm=null,applying=false,pendingRemote=null,ready=false,baseAt=0,curUser=null;
+let ref=null,unsub=null,tm=null,applying=false,pendingRemote=null,ready=false,baseAt=0,curUser=null,sErr='';
+const fmtAt=t=>t?new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'jamais';
+function syncUI(){const st=$$('syncSt'),dot=$$('syncDot');if(!st)return;const on=!!curUser;st.hidden=!on;$$('sPush').hidden=!on;$$('sPull').hidden=!on;
+ if(!on){dot.textContent='';return}let txt,ok=false;
+ if(sErr)txt='<b>Pas synchronisé</b> : '+sErr+' Tes saisies sont gardées sur cet appareil, nouvel essai automatique.';
+ else if(!ready)txt='<b>Synchronisation en pause</b> (hors ligne ou choix en attente).';
+ else if(isDirty())txt='<b>Envoi en cours…</b>';
+ else{txt='<b>À jour</b> avec ton compte.';ok=true}
+ st.innerHTML=txt+'<br>Dernier enregistrement sur le compte : '+fmtAt(baseAt)+' · '+sum(D)+'<br>Identifiant du compte : <b>'+curUser.uid.slice(0,6)+'</b> (doit être le même sur tous tes appareils)';
+ dot.textContent=ok?' · synchronisé':' · non synchronisé'}
+
 const ERR={'auth/invalid-credential':'E-mail ou mot de passe incorrect.','auth/wrong-password':'E-mail ou mot de passe incorrect.','auth/user-not-found':'Aucun compte avec cet e-mail : crée-le.','auth/email-already-in-use':'Un compte existe déjà avec cet e-mail : connecte-toi.','auth/weak-password':'Mot de passe trop court (6 caractères minimum).','auth/invalid-email':'Adresse e-mail invalide.','auth/missing-password':'Indique ton mot de passe.','auth/network-request-failed':'Pas de connexion internet.','auth/too-many-requests':'Trop de tentatives, réessaie dans quelques minutes.','auth/popup-closed-by-user':'Fenêtre Google fermée avant la fin.','auth/cancelled-popup-request':'Fenêtre Google fermée avant la fin.','auth/credential-already-in-use':'Ce compte Google est déjà relié à un autre compte Mon Budget.','auth/provider-already-linked':'Ton compte Google est déjà relié.','auth/popup-blocked':'Google est bloqué ici. Sur iPhone, connecte-toi avec ton e-mail.','auth/operation-not-supported-in-this-environment':'Google est bloqué ici. Sur iPhone, connecte-toi avec ton e-mail.','auth/operation-not-allowed':'Connexion Google pas encore activée dans Firebase.','auth/unauthorized-domain':'Domaine non autorisé dans Firebase (ajoute hmskslow.github.io).','auth/account-exists-with-different-credential':'Ce compte existe déjà avec un mot de passe : connecte-toi par e-mail.','auth/internal-error':'Google est bloqué ici. Sur iPhone, connecte-toi avec ton e-mail.','permission-denied':'Accès refusé par la base : vérifie les règles Firestore.'};
 const msgOf=e=>ERR[e&&e.code]||((e&&e.code||'')+'').replace(/^auth\//,'Erreur : ')||'Erreur inconnue';
 const showAuth=v=>{$$('auth').hidden=!v;$$('authForm').hidden=false;$$('authChoice').hidden=true;$$('aerr').textContent=''};
@@ -341,8 +351,9 @@ const bkLocal=(data,at)=>{try{const k=K+'_bk',a=JSON.parse(localStorage.getItem(
 async function push(force){const data=JSON.stringify(D);await runTransaction(fdb,async t=>{const sn=await t.get(ref);const cur=sn.exists()?sn.data():null;
  if(cur&&!force&&(cur.at||0)>baseAt)throw{code:'stale',remote:cur};
  const hist=(cur&&Array.isArray(cur.hist))?cur.hist.slice():[];if(cur&&cur.data&&cur.data!==data)hist.unshift({at:cur.at||0,data:cur.data});
- const at=Date.now();t.set(ref,{data,at,hist:hist.slice(0,10)});baseAt=at});bkLocal(data,baseAt);if(JSON.stringify(D)===data)markSynced()}
-window.cloudSave=()=>{if(!ref||applying||!ready)return;clearTimeout(tm);tm=setTimeout(()=>push().catch(e=>{if(e&&e.code==='stale'){ready=false;conflict(JSON.parse(e.remote.data),e.remote.at)}else say('Synchronisation impossible : '+msgOf(e)+'. Tes saisies restent sur cet appareil.',1)}),700)};
+ const at=Date.now();t.set(ref,{data,at,hist:hist.slice(0,10)});baseAt=at});bkLocal(data,baseAt);if(JSON.stringify(D)===data)markSynced();sErr='';syncUI()}
+window.cloudSave=()=>{if(!ref||applying||!ready)return;clearTimeout(tm);tm=setTimeout(()=>push().catch(e=>{if(e&&e.code==='stale'){ready=false;conflict(JSON.parse(e.remote.data),e.remote.at)}else{const first=!sErr;sErr=msgOf(e)+'.';syncUI();if(first)say('Synchronisation impossible : '+msgOf(e)+'. Tes saisies restent sur cet appareil, nouvel essai automatique.',1)}}),700);setTimeout(syncUI,50)};
+const retry=()=>{if(!curUser)return;if(!ready)initSync();else if(isDirty())cloudSave()};setInterval(retry,30000);
 function apply(r){applying=true;D=r;['tx','fix','cats'].forEach(k=>{if(!Array.isArray(D[k]))D[k]=[]});try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}markSynced();render.pj=0;render();applying=false}
 function listen(){unsub&&unsub();unsub=onSnapshot(ref,sn=>{if(sn.metadata.hasPendingWrites||!sn.exists())return;const d=sn.data();if((d.at||0)<=baseAt)return;baseAt=d.at;if(d.data&&d.data!==JSON.stringify(D)){bkLocal(JSON.stringify(D));apply(JSON.parse(d.data))}},e=>say('Synchronisation : '+msgOf(e),1))}
 function conflict(remote,at){pendingRemote={remote,at};$$('chTxt').textContent='Cet appareil et ton compte n\'ont pas les mêmes données. Sur cet appareil : '+sum(D)+'. Sur ton compte : '+sum(remote)+'. Lesquelles garder ? L\'autre version reste récupérable dans Compte → Versions précédentes.';$$('auth').hidden=false;$$('authForm').hidden=true;$$('authChoice').hidden=false}
@@ -353,17 +364,20 @@ async function initSync(){if(!curUser)return;ready=false;
   else if(localHas&&JSON.stringify(remote)!==JSON.stringify(D)&&D.uid===curUser.uid&&!isDirty()){bkLocal(JSON.stringify(D));apply(remote);ready=true}
   else if(localHas&&JSON.stringify(remote)!==JSON.stringify(D)){conflict(remote,baseAt);return}
   else{apply(remote);ready=true}
-  D.uid=curUser.uid;try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}markSynced();listen();
- }catch(e){ready=false;say('Hors ligne : synchronisation en pause. Elle reprendra dès que la connexion revient.',1)}}
-window.addEventListener('online',()=>{if(curUser&&!ready)initSync()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&curUser&&!ready)initSync()});
+  D.uid=curUser.uid;try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}markSynced();listen();sErr='';syncUI();
+ }catch(e){ready=false;syncUI();say('Hors ligne : synchronisation en pause. Elle reprendra dès que la connexion revient.',1)}}
+window.addEventListener('online',retry);window.addEventListener('focus',retry);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')retry()});
 const hasG=u=>!!u&&u.providerData.some(x=>x.providerId==='google.com');
-function acctUI(u){$$('acct').textContent=u?'Connecté : '+u.email+(hasG(u)?' (Google relié)':'')+'. Tes données sont synchronisées sur tous tes appareils.':'Non connecté : tes données restent sur cet appareil.';$$('acctBtn').textContent=u?'Se déconnecter':'Se connecter';$$('acctLink').hidden=!u||hasG(u)}
+function acctUI(u){setTimeout(syncUI,0);$$('acct').textContent=u?'Connecté : '+u.email+(hasG(u)?' (Google relié)':'')+'. Tes données sont synchronisées sur tous tes appareils.':'Non connecté : tes données restent sur cet appareil.';$$('acctBtn').textContent=u?'Se déconnecter':'Se connecter';$$('acctLink').hidden=!u||hasG(u)}
 onAuthStateChanged(auth,async u=>{acctUI(u);curUser=u;
  if(!u){ref=null;ready=false;unsub&&unsub();unsub=null;let loc=0;try{loc=localStorage.getItem('mb_local')==='1'}catch(e){}showAuth(!loc);return}
  showAuth(false);ref=doc(fdb,'users',u.uid);initSync()});
-$$('cRemote').onclick=()=>{bkLocal(JSON.stringify(D));apply(pendingRemote.remote);baseAt=pendingRemote.at;D.uid=curUser.uid;ready=true;showAuth(false);listen();say('Données du compte chargées.')};
+$$('cRemote').onclick=()=>{bkLocal(JSON.stringify(D));apply(pendingRemote.remote);baseAt=pendingRemote.at;D.uid=curUser.uid;ready=true;showAuth(false);listen();syncUI();say('Données du compte chargées.')};
 $$('cLocal').onclick=async()=>{D.uid=curUser.uid;try{ready=true;await push(true);showAuth(false);listen();say('Données de cet appareil envoyées sur ton compte.')}catch(e){$$('aerr').textContent=msgOf(e)}};
+window.cloudImport=async()=>{if(!ref){say('Fichier importé sur cet appareil (non connecté).');return}clearTimeout(tm);try{D.uid=curUser.uid;await push(true);ready=true;listen();say('Fichier importé et envoyé sur ton compte.')}catch(e){sErr=msgOf(e)+'.';syncUI();say('Importé sur cet appareil, mais envoi impossible : '+msgOf(e)+'. Nouvel essai automatique.',1)}};
+$$('sPush').onclick=async()=>{if(!ref)return;if(!confirm('Remplacer les données du compte par celles de cet appareil ('+sum(D)+') ? L\'ancienne version restera dans Versions précédentes.'))return;try{D.uid=curUser.uid;await push(true);ready=true;listen();say('Données de cet appareil envoyées sur ton compte.')}catch(e){sErr=msgOf(e)+'.';syncUI();say('Envoi impossible : '+msgOf(e),1)}};
+$$('sPull').onclick=async()=>{if(!ref)return;try{const sn=await getDoc(ref);const cur=sn.exists()?sn.data():null;if(!cur||!cur.data){say('Rien sur ton compte pour l\'instant.',1);return}const r=JSON.parse(cur.data);if(isDirty()&&!confirm('Cet appareil a des modifications non envoyées ('+sum(D)+'). Les remplacer par le compte ('+sum(r)+') ? Elles resteront dans Versions précédentes.'))return;bkLocal(JSON.stringify(D));baseAt=cur.at||0;apply(r);ready=true;sErr='';listen();syncUI();say('Données du compte chargées.')}catch(e){say('Lecture impossible : '+msgOf(e),1)}};
 $$('verBtn').onclick=async()=>{const box=$$('verList');box.innerHTML='<div class="note">Chargement…</div>';let items=[];
  try{if(ref){const sn=await getDoc(ref);const cur=sn.exists()?sn.data():null;if(cur){items.push({src:'Compte (actuelle)',at:cur.at,data:cur.data});(cur.hist||[]).forEach(h=>items.push({src:'Compte',at:h.at,data:h.data}))}}}catch(e){}
  try{JSON.parse(localStorage.getItem(K+'_bk')||'[]').forEach(h=>items.push({src:'Cet appareil',at:h.at,data:h.data}))}catch(e){}
